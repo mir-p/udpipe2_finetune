@@ -149,7 +149,10 @@ def _masked_weights(weights, labels, tag, args, train):
     if tag not in getattr(args, "supervised_tags", args.tags):
         return tf.zeros_like(weights)
     unknown_id = train.factors[train.FACTORS_MAP[tag]].words_map["<unk>"]
-    return weights * tf.cast(tf.not_equal(labels, unknown_id), weights.dtype)
+    weights = weights * tf.cast(tf.not_equal(labels, unknown_id), weights.dtype)
+    if tag == "UPOS":
+        weights = weights * float(getattr(args, "upos_weight", 1.0))
+    return weights
 
 
 def _capture_logits(network, tag, tensor):

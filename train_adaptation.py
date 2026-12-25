@@ -143,6 +143,8 @@ def parser():
     p.add_argument("--embedding", type=Path, help="Defaults to TRAIN.conllu.npz")
     p.add_argument("--variant", help="Override all sentence variants (normally use # variant comments)")
     p.add_argument("--objective", choices=OBJECTIVES, default="legacy")
+    p.add_argument("--upos-weight", type=float, default=1.0,
+                   help="Scale UPOS training loss (default: 1.0)")
     p.add_argument("--feats-variants", help="Comma-separated variants with reliable UD FEATS; default: existing base variants. Explicit MSDFeatTrain markers take precedence.")
     p.add_argument("--require-feats-variants", default="", help="Fail if any listed variant has no supervised FEATS")
     p.add_argument("--variant-init", default="auto", help="auto (Ruthenian if present, else mean), mean, or existing variant")
@@ -162,6 +164,8 @@ def write_json(path, data):
 
 def main(argv=None):
     cli = parser().parse_args(argv)
+    if not np.isfinite(cli.upos_weight) or cli.upos_weight <= 0:
+        raise ValueError("--upos-weight must be a positive finite number")
     schedule = epoch_schedule(cli.epochs)
     if min(cli.batch_size, cli.min_form_count, cli.log_every) < 1:
         raise ValueError("Batch size, form count and log frequency must be positive")
@@ -214,6 +218,7 @@ def main(argv=None):
     saved = dict(options, tags=",".join(tags), parse=0, predict=False,
                  dev=[], test=[], train=str(cli.train), model=str(cli.output),
                  batch_size=cli.batch_size, seed=cli.seed, epochs=cli.epochs,
+                  upos_weight=cli.upos_weight,
                  min_epoch_batches=1, adaptation_objective=cli.objective,
                  supervised_tags=active_tags, adaptation_counts=stats,
                  feats_variants=sorted(feat_variants), base_variants=old_variants)
